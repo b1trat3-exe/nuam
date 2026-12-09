@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Calificaciones Tributarias NUAM{% endblock %}</title>
+  <style>
+    /* ===== PALETA NUAM (naranja medido de las capturas del video institucional: #FF4200) ===== */
+    :root {
+      --naranja: #FF4200;        /* naranja de marca: encabezado, logo, detalles grandes */
+      --naranja-2: #E63B00;      /* extremo del degradado del encabezado */
+      --primario: #D93500;       /* botones (contraste 4.7:1 con texto blanco) */
+      --primario-h: #B82D00;
+      --acento: #FF4200;         /* foco y detalles */
+      --marca: #2F2E2D;          /* carbón: títulos y texto fuerte */
+      --peligro: #9B1C1C;
+      --sec: #3B3A39;            /* botones secundarios */
+      --fondo: #FBF7F4;          /* blanco cálido (el de las capturas) */
+      --tarjeta: #ffffff;
+      --texto: #2F2E2D;
+      --suave: #6B6866;
+      --borde: #E9E3DF;
+      --ok: #146c43;  --ok-fondo: #e7f6ee;
+      --error: #9B1C1C; --error-fondo: #fdecec;
+      --radio: 12px;
+      --sombra: 0 1px 2px rgba(47,46,45,.06), 0 4px 16px rgba(47,46,45,.07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fondo); color: var(--texto);
+           font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+           font-size: 15px; line-height: 1.45; }
+    a { color: var(--primario); }
+
+    /* ----- Encabezado ----- */
+    header { background: linear-gradient(90deg, var(--naranja), var(--naranja-2)); color: #fff;
+             padding: 10px 28px; display: flex; justify-content: space-between; align-items: center;
+             flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+    .logo svg { width: 34px; height: 34px; }
+    .logo .palabra { font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif; font-weight: 800; font-size: 30px;
+                     letter-spacing: -1.2px; line-height: 1; }
+    .logo .sep { width: 1px; height: 30px; background: rgba(255,255,255,.45); }
+    .logo small { display: block; font-size: 12.5px; line-height: 1.25; opacity: .92; }
+    nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    nav a { color: #fff; text-decoration: none; padding: 7px 14px; border-radius: 999px; font-size: 14px; }
+    nav a:hover { background: rgba(255,255,255,.16); }
+    .usuario { display: flex; align-items: center; gap: 8px; margin-left: 10px; padding-left: 14px;
+               border-left: 1px solid rgba(255,255,255,.25); font-size: 13px; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--naranja);
+              display: grid; place-items: center; font-weight: 700; }
+    .usuario small { display: block; opacity: .75; text-transform: capitalize; }
+
+    main { padding: 24px 28px 40px; max-width: 1500px; margin: 0 auto; }
+    h2 { margin: 0 0 4px; font-size: 27px; color: var(--marca); font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+    .subtitulo { margin: 0 0 20px; color: var(--suave); }
+
+    /* ----- Tarjetas ----- */
+    .panel { background: var(--tarjeta); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra);
+             margin-bottom: 18px; border: 1px solid var(--borde); }
+    .panel h3 { margin: 0 0 14px; font-size: 16px; color: var(--marca); padding-left: 10px; border-left: 4px solid var(--naranja); }
+
+    /* ----- Formularios ----- */
+    label { font-size: 13px; font-weight: 600; color: var(--suave); display: block; }
+    input, select { width: 100%; padding: 9px 11px; margin-top: 5px; border: 1px solid #d9d2cd; border-radius: 8px;
+                    font-size: 14px; background: #fff; color: var(--texto); font-family: inherit; }
+    input:focus, select:focus { outline: none; border-color: var(--naranja); box-shadow: 0 0 0 3px rgba(255,66,0,.22); }
+    input[readonly] { background: #f4efec; color: var(--suave); }
+    .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; }
+    .filtros .botones { display: flex; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .campo-largo { grid-column: span 2; }
+    label.check { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 8px; color: var(--texto); }
+    .grid label.check input, input[type=radio], input[type=checkbox] { width: auto; margin: 0; accent-color: var(--primario); }
+    input[type=file] { padding: 8px; background: #fdfaf8; }
+    .item { border: 1px solid var(--borde); border-radius: 10px; padding: 10px; background: #fdfaf8; }
+    .item small { display: block; color: var(--suave); min-height: 32px; font-size: 11px; line-height: 1.3; }
+    .item input { margin-top: 4px; }
+
+    /* ----- Botones ----- */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 18px;
+           background: var(--primario); color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px;
+           font-weight: 600; text-decoration: none; font-family: inherit; transition: background .15s, transform .05s; }
+    .btn:hover { background: var(--primario-h); }
+    .btn:active { transform: translateY(1px); }
+    .btn.sec { background: var(--sec); }
+    .btn.sec:hover { background: #242322; }
+    .btn.peligro { background: var(--peligro); }
+    .btn.peligro:hover { background: #7f1616; }
+    .btn.claro { background: #fff; color: var(--marca); border: 1px solid #d9d2cd; }
+    .btn.claro:hover { background: #f4efec; }
+    .btn.mini { padding: 4px 10px; font-size: 12px; }
+    .btn[disabled] { opacity: .5; cursor: not-allowed; }
+    .acciones { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .acciones .espacio { flex: 1; }
+
+    /* ----- Mensajes ----- */
+    .msg { padding: 11px 16px; border-radius: 10px; margin-bottom: 12px; background: var(--error-fondo); color: var(--error);
+           border: 1px solid #f5c2c4; }
+    .msg.ok { background: var(--ok-fondo); color: var(--ok); border-color: #b7e4cb; }
+
+    /* ----- Tablas ----- */
+    .tabla-scroll { overflow-x: auto; border: 1px solid var(--borde); border-radius: 10px; }
+    table { border-collapse: collapse; font-size: 13px; width: 100%; }
+    th { background: #f4efec; color: #3B3A39; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px;
+         text-align: left; padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--borde); position: sticky; top: 0; }
+    td { padding: 9px 12px; border-bottom: 1px solid #f0ebe7; white-space: nowrap; }
+    tbody tr:nth-child(even) td { background: #fdfaf8; }
+    tbody tr:hover td { background: #fff3ee; }
+    tr.sel td { background: #ffe5d9 !important; }
+
+    /* ----- Etiquetas de estado ----- */
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .b-manual { background: #ffe9e0; color: #b83100; }
+    .b-archivo { background: #3B3A39; color: #fff; }
+    .b-sistema { background: #ece8e5; color: #595757; }
+    .b-mercado { background: #f1ece8; color: #3B3A39; }
+    .b-si { background: #fff1d6; color: #8a4f00; }
+    .b-no { background: #f2eeeb; color: #6B6866; }
+
+    @media (max-width: 700px) {
+      header { padding: 10px 14px; } main { padding: 14px; } .campo-largo { grid-column: span 1; }
+      .usuario { border-left: 0; margin-left: 0; padding-left: 0; }
+    }
+
+    /* ----- Pantalla de ingreso ----- */
+    body.login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #f3ece7; }
+    .login-caja { display: grid; grid-template-columns: 1.1fr 1fr; width: min(920px, 100%); border-radius: 18px; overflow: hidden;
+                  box-shadow: 0 20px 60px rgba(47,46,45,.22); background: #fff; }
+    .login-marca { position: relative; overflow: hidden; padding: 44px 36px; color: #fff; background: var(--naranja);
+                   display: flex; flex-direction: column; justify-content: space-between; gap: 30px; min-height: 440px; }
+    .login-marca > * { position: relative; z-index: 1; }
+    .login-marca .arcos { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+    .login-marca .logo-grande { display: flex; align-items: center; gap: 10px; }
+    .login-marca .logo-grande svg { width: 54px; height: 54px; }
+    .login-marca .logo-grande .palabra { font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif; font-weight: 800;
+                                         font-size: 52px; letter-spacing: -2px; line-height: 1; }
+    .login-marca h1 { margin: 26px 0 8px; font-size: 24px; line-height: 1.25; font-family: Georgia, "Times New Roman", serif; }
+    .login-marca p { margin: 0; opacity: .92; }
+    .login-marca ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+    .login-marca li::before { content: "✓"; font-weight: 700; margin-right: 8px; }
+    .login-form { padding: 44px 36px; }
+    .login-form h2 { font-size: 24px; }
+    .login-form .btn { width: 100%; margin-top: 18px; padding: 12px; font-size: 15px; }
+    .login-form label { margin-top: 14px; }
+    @media (max-width: 760px) { .login-caja { grid-template-columns: 1fr; } .login-marca { padding: 26px; min-height: 0; } }
+  </style>
+</head>
+<body class="{% block clasebody %}{% endblock %}">
+  {% block encabezado %}
+  <header>
+    <a class="logo" href="{% url 'mantenedor' %}" aria-label="nuam · Calificaciones Tributarias">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M18.5 2 3.5 17.5h8.2L8.8 30 28.5 12.2h-8.9z"/></svg>
+      <span class="palabra">nuam</span>
+      <span class="sep"></span>
+      <small>Calificaciones<br>tributarias</small>
+    </a>
+    <nav>
+      <a href="{% url 'mantenedor' %}">Mantenedor</a>
+      <a href="{% url 'carga_masiva' %}">Carga masiva</a>
+      {% if request.session.rol == "administrador" %}<a href="{% url 'ver_log' %}">Log de auditoría</a>{% endif %}
+      <span class="usuario">
+        <span class="avatar">{{ request.session.nombre|slice:":1"|upper }}</span>
+        <span>{{ request.session.nombre }}<small>{{ request.session.rol }}</small></span>
+      </span>
+      <a href="{% url 'logout' %}">Cerrar sesión</a>
+    </nav>
+  </header>
+  {% endblock %}
+  {% block principal %}
+  <main>
+    {% for m in messages %}<div class="msg{% if m.level_tag == 'success' %} ok{% endif %}">{{ m }}</div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  {% endblock %}
+</body>
+</html>

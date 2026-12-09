@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block titulo %}Mantenedor - Calificaciones Tributarias NUAM{% endblock %}
+{% block contenido %}
+<h2>Mantenedor de calificaciones</h2>
+<p class="subtitulo">Consulte, ingrese, modifique o elimine calificaciones tributarias. Seleccione una fila para operar sobre ella.</p>
+
+<div class="panel">
+  <form method="get" class="filtros">
+    <label>Mercado
+      <select name="mercado">
+        <option value="">Todos</option>
+        {% for m in mercados %}<option value="{{ m }}" {% if filtro.mercado == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Origen de la información
+      <select name="origen">
+        <option value="">Todos</option>
+        {% for o in origenes %}<option value="{{ o }}" {% if filtro.origen == o %}selected{% endif %}>{{ o|capfirst }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Período comercial (año)
+      <input type="number" name="ejercicio" value="{{ filtro.ejercicio }}" placeholder="Ej: 2025" min="1990" max="2100">
+    </label>
+    <div class="botones">
+      <button class="btn" type="submit">Buscar</button>
+      <a class="btn claro" href="{% url 'mantenedor' %}">Limpiar</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="acciones" style="margin:0 0 14px">
+    <strong>{{ filas|length }} {% if filas|length == 1 %}calificación{% else %}calificaciones{% endif %}</strong>
+    <span class="espacio"></span>
+    <button class="btn claro mini" type="button" id="btn-columnas" onclick="alternarColumnas()">Mostrar factores F8–F37 en la grilla</button>
+  </div>
+
+  <div class="tabla-scroll">
+    <table id="grilla">
+      <thead>
+        <tr>
+          <th></th><th>Ejercicio</th><th>Instrumento</th><th>Mercado</th><th>Fecha pago</th>
+          <th>Descripción</th><th>Sec. evento</th><th>ISFUT</th><th>Origen</th><th>Factores</th>
+          <th class="col-f">Factor act.</th>
+          {% for col in columnas %}<th class="col-f" title="{{ col.etiqueta }}">F{{ col.n }}</th>{% endfor %}
+          <th>Última modificación</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in filas %}
+        <tr>
+          <td><input type="radio" name="sel" value="{{ c.id }}" aria-label="Seleccionar calificación {{ c.id }}"></td>
+          <td>{{ c.ejercicio }}</td>
+          <td><strong>{{ c.instrumento }}</strong></td>
+          <td><span class="badge b-mercado">{{ c.mercado }}</span></td>
+          <td>{{ c.fecha_pago|date:"d-m-Y" }}</td>
+          <td title="{{ c.descripcion|default_if_none:'' }}" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">{{ c.descripcion|default_if_none:'' }}</td>
+          <td>{{ c.secuencia_evento }}</td>
+          <td><span class="badge {% if c.isfut %}b-si{% else %}b-no{% endif %}">{{ c.isfut|yesno:"Sí,No" }}</span></td>
+          <td><span class="badge b-{{ c.origen }}">{{ c.origen|capfirst }}</span></td>
+          <td><button class="btn claro mini" type="button" onclick="verFactores({{ c.id }})">Ver factores</button></td>
+          <td class="col-f">{{ c.factor_actualizacion }}</td>
+          {% for f in c.factores_formateados %}<td class="col-f">{{ f }}</td>{% endfor %}
+          <td>{{ c.fecha_modificacion|date:"d-m-Y H:i" }}</td>
+        </tr>
+        <tr id="det-{{ c.id }}" hidden>
+          <td colspan="11" style="white-space:normal;background:#fff8f4">
+            <div style="margin-bottom:8px"><strong>Factores con valor</strong> · suma 8 al 19: <b>{{ c.suma_8_19|floatformat:8 }}</b></div>
+            {% if c.detalle_factores %}
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">
+              {% for f in c.detalle_factores %}
+              <div style="background:#fff;border:1px solid var(--borde);border-radius:8px;padding:7px 10px">
+                <b style="color:var(--primario)">F{{ f.n }}</b> <span style="float:right;font-variant-numeric:tabular-nums">{{ f.valor }}</span>
+                <div style="font-size:11px;color:var(--suave);margin-top:2px">{{ f.etiqueta }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}<span style="color:var(--suave)">Esta calificación no tiene factores distintos de cero.</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" style="text-align:center;padding:34px;color:var(--suave)">No hay calificaciones para los filtros seleccionados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="acciones">
+    <a class="btn" href="{% url 'nueva_calificacion' %}?mercado={{ filtro.mercado|urlencode }}">Ingresar</a>
+    <button class="btn" type="button" onclick="modificar()">Modificar</button>
+    <a class="btn sec" href="{% url 'carga_masiva' %}">Carga masiva</a>
+    <span class="espacio"></span>
+    <button class="btn peligro" type="button" onclick="eliminar()">Eliminar</button>
+  </div>
+  <form id="frm-eliminar" method="post" style="display:none">
+    {% csrf_token %}
+  </form>
+</div>
+
+<style>
+  #grilla .col-f { display: none; }
+  #grilla.todos .col-f { display: table-cell; }
+</style>
+<script>
+  function seleccionada() {
+    const r = document.querySelector('input[name=sel]:checked');
+    if (!r) { alert('Seleccione una calificación de la grilla.'); return null; }
+    return r.value;
+  }
+  function modificar() {
+    const id = seleccionada();
+    if (id) window.location.href = '/calificaciones/' + id + '/editar';
+  }
+  function eliminar() {
+    const id = seleccionada();
+    if (id && confirm('¿Eliminar la calificación seleccionada?')) {
+      const f = document.getElementById('frm-eliminar');
+      f.action = '/calificaciones/' + id + '/eliminar';
+      f.submit();
+    }
+  }
+  function verFactores(id) {
+    const fila = document.getElementById('det-' + id);
+    fila.hidden = !fila.hidden;
+  }
+  function alternarColumnas() {
+    const t = document.getElementById('grilla');
+    t.classList.toggle('todos');
+    document.getElementById('btn-columnas').textContent = t.classList.contains('todos')
+      ? 'Ocultar factores F8–F37 de la grilla' : 'Mostrar factores F8–F37 en la grilla';
+  }
+  document.querySelectorAll('input[name=sel]').forEach(r => r.addEventListener('change', () => {
+    document.querySelectorAll('#grilla tr.sel').forEach(t => t.classList.remove('sel'));
+    r.closest('tr').classList.add('sel');
+  }));
+</script>
+{% endblock %}

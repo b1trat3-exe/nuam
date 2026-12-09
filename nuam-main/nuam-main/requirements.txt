@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+PyMySQL==1.1.1
+cryptography
+gunicorn==23.0.0
+pytest==8.3.4
+pytest-django>=4.9
+gunicorn

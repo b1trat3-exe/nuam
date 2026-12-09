@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Carga masiva - NUAM{% endblock %}
+{% block contenido %}
+<h2>Carga masiva de calificaciones</h2>
+
+<div class="panel">
+  <h3>1. Seleccione el archivo</h3>
+  <p>Archivo CSV (separador <b>;</b> o <b>,</b>), hasta {{ max_filas }} filas y {{ max_kb }} KB.
+     Debe traer las columnas <b>Ejercicio, Mercado, Instrumento, Fecha, Secuencia</b> y los
+     <b>Factor 8 al Factor 37</b> (o bien los <b>Monto 8 al Monto 37</b>, y el sistema calcula los factores).
+     Opcionales: Numero de dividendo, Tipo sociedad (A/C), Valor Historico, Factor actualizacion, Descripcion, ISFUT.</p>
+  <p>Si la calificación ya existe (mismo mercado, instrumento, ejercicio y secuencia de evento) se
+     <b>actualiza</b>; si no, se <b>agrega</b>. Antes de grabar se muestra una revisión y, si hay un solo
+     error, no se guarda nada.</p>
+  <div class="acciones" style="margin:0 0 14px">
+    <a class="btn sec" href="{% url 'formato_carga' %}">Descargar formato esperado (factores)</a>
+    <a class="btn sec" href="{% url 'formato_carga' %}?tipo=montos">Descargar formato esperado (montos)</a>
+  </div>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="previsualizar">
+    <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" required></label>
+    <div class="acciones">
+      <button class="btn" type="submit">Revisar archivo</button>
+      <a class="btn sec" href="{% url 'mantenedor' %}">Volver al mantenedor</a>
+    </div>
+  </form>
+</div>
+
+{% if resumen %}
+<div class="panel">
+  <h3>2. Revisión de «{{ nombre }}» ({{ modo }})</h3>
+  <p>{{ resumen.total }} filas: <b>{{ resumen.nuevas }}</b> nuevas · <b>{{ resumen.actualizan }}</b> se actualizarán ·
+     <b>{{ resumen.con_errores }}</b> con errores.</p>
+  {% if puede_confirmar %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="confirmar">
+    <input type="hidden" name="nombre" value="{{ nombre }}">
+    <input type="hidden" name="contenido" value="{{ contenido_b64 }}">
+    <button class="btn" type="submit">Confirmar carga</button>
+  </form>
+  {% else %}
+  <div class="msg">Corrija los errores y vuelva a subir el archivo. No se guardó ningún dato.</div>
+  {% endif %}
+  <div class="tabla-scroll" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Línea</th><th>Ejercicio</th><th>Mercado</th><th>Instrumento</th><th>Sec. evento</th><th>Resultado</th></tr></thead>
+      <tbody>
+        {% for r in filas %}
+        <tr>
+          <td>{{ r.linea }}</td>
+          <td>{{ r.registro.ejercicio }}</td>
+          <td>{{ r.registro.mercado }}</td>
+          <td>{{ r.registro.instrumento }}</td>
+          <td>{{ r.registro.secuencia_evento }}</td>
+          <td>
+            {% if r.errores %}<span style="color:#b00020">Error: {{ r.errores|join:" · " }}</span>
+            {% elif r.accion == "actualiza" %}Actualiza existente
+            {% else %}Nueva{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if ocultas %}<p>… y {{ ocultas }} filas más sin errores (no se listan).</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

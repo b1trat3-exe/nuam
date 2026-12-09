@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} - NUAM{% endblock %}
+{% block contenido %}
+<h2>{{ titulo }}</h2>
+
+<form method="post" id="frm">
+  {% csrf_token %}
+
+  <div class="panel">
+    <h3>1. Datos básicos</h3>
+    <div class="grid">
+      <label>Mercado
+        <select name="mercado" required>
+          {% for m in mercados %}<option value="{{ m }}" {% if valores.mercado == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Instrumento <input name="instrumento" maxlength="60" required value="{{ valores.instrumento|default_if_none:'' }}"></label>
+      <label>Ejercicio (año comercial) <input type="number" name="ejercicio" required value="{{ valores.ejercicio|default_if_none:'' }}"></label>
+      <label>Secuencia evento (&gt; 10.000) <input type="number" name="secuencia_evento" required value="{{ valores.secuencia_evento|default_if_none:'' }}"></label>
+      <label>Fecha de pago <input type="date" name="fecha_pago" min="1990-01-01" max="2100-12-31" required value="{{ valores.fecha_pago|default_if_none:'' }}"></label>
+      <label>Dividendo <input name="dividendo" value="{{ valores.dividendo }}"></label>
+      <label>Valor histórico <input name="valor_historico" value="{{ valores.valor_historico }}"></label>
+      <label>Factor de actualización <input name="factor_actualizacion" value="{{ valores.factor_actualizacion }}"></label>
+      <label class="campo-largo">Descripción <input name="descripcion" maxlength="200" value="{{ valores.descripcion|default_if_none:'' }}"></label>
+      <label class="check"><input type="checkbox" name="isfut" {% if valores.isfut %}checked{% endif %}> Acogido a ISFUT / ISIFUT</label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>2. Forma de ingreso</h3>
+    <label style="display:inline-block;margin-right:24px">
+      <input type="radio" name="modo" value="montos" {% if valores.modo == 'montos' %}checked{% endif %} onchange="cambiarModo()"> Por montos (el sistema calcula los factores)
+    </label>
+    <label style="display:inline-block">
+      <input type="radio" name="modo" value="factores" {% if valores.modo == 'factores' %}checked{% endif %} onchange="cambiarModo()"> Por factores (ingreso directo)
+    </label>
+  </div>
+
+  <div class="panel" id="panel-montos">
+    <h3>3. Montos (según certificado del SII)</h3>
+    <div class="grid">
+      {% for it in items %}
+      <div class="item"><small>{{ it.n }} · {{ it.etiqueta }}</small>
+        <input name="monto_{{ it.n }}" value="{{ it.monto }}" inputmode="decimal"></div>
+      {% endfor %}
+    </div>
+    <div class="acciones"><button class="btn" type="button" onclick="calcular()">Calcular</button></div>
+  </div>
+
+  <div class="panel">
+    <h3>4. Factores <small id="suma"></small></h3>
+    <div class="grid">
+      {% for it in items %}
+      <div class="item"><small>{{ it.n }} · {{ it.etiqueta }}</small>
+        <input name="factor_{{ it.n }}" value="{{ it.factor }}" inputmode="decimal" oninput="sumar()"></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="acciones">
+    <button class="btn" type="submit">Grabar</button>
+    <a class="btn sec" href="{% url 'mantenedor' %}">Cancelar</a>
+  </div>
+</form>
+
+{{ numeros|json_script:"nums" }}
+<script>
+  const NUMS = JSON.parse(document.getElementById('nums').textContent);
+  const campo = (p, n) => document.querySelector('[name=' + p + '_' + n + ']');
+
+  function cambiarModo() {
+    const montos = document.querySelector('[name=modo]:checked').value === 'montos';
+    document.getElementById('panel-montos').style.display = montos ? 'block' : 'none';
+    NUMS.forEach(n => campo('factor', n).readOnly = montos);
+  }
+  function sumar() {
+    let s16 = 0, s19 = 0;
+    for (let n = 8; n <= 19; n++) {
+      const v = parseFloat((campo('factor', n).value || '0').replace(',', '.')) || 0;
+      if (n <= 16) s16 += v;
+      s19 += v;
+    }
+    const el = document.getElementById('suma');
+    el.textContent = ' (suma 8 al 16: ' + s16.toFixed(8) + ' · suma 8 al 19: ' + s19.toFixed(8) + ')';
+    el.style.color = s19 > 1.0000001 ? '#b00020' : '#1e6b34';
+  }
+  async function calcular() {
+    const datos = {};
+    NUMS.forEach(n => datos[n] = campo('monto', n).value);
+    const r = await fetch('/api/calcular', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value},
+      body: JSON.stringify(datos)
+    });
+    const j = await r.json();
+    if (!r.ok) { alert(j.error); return; }
+    NUMS.forEach(n => campo('factor', n).value = j.factores[n]);
+    sumar();
+    if (j.errores.length) alert(j.errores.join('\n'));
+  }
+  cambiarModo(); sumar();
+</script>
+{% endblock %}

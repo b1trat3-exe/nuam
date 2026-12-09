@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Log de auditoría - NUAM{% endblock %}
+{% block contenido %}
+<h2>Log de auditoría</h2>
+<div class="panel">
+  <div class="tabla-scroll">
+    <table>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for r in registros %}
+        <tr><td>{{ r.fecha|date:"d-m-Y H:i:s" }}</td><td>{{ r.usuario_nombre }}</td><td>{{ r.accion }}</td><td>{{ r.detalle }}</td><td>{{ r.ip|default_if_none:"" }}</td></tr>
+        {% empty %}<tr><td colspan="5">Sin registros.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
